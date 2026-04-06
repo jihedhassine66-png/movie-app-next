@@ -1,8 +1,8 @@
-import Movies from '../movies.js';
+
 import MovieCard from './moviecard.jsx';
 import { useNavigate } from 'react-router-dom';
 
-const MovieList = ({ show = false, searchResults = [], movies}) => {
+const MovieList = ({ show = false, searchResults , movies}) => {
     const moviesToDisplay = show ? searchResults : movies;
     const navigate = useNavigate();
     return (

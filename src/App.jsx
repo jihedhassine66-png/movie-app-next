@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react'
-import 'bootstrap/dist/css/bootstrap.min.css'
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import 'bootstrap/dist/css/bootstrap.min.css';
 import MovieList from './components/movielist.jsx';
 import Header from './components/header.jsx';
-import Movies from './movies.js';
 import AddMovie from './components/addmovie.jsx';
 import Filter from './components/filter.jsx';
 import { Route, Routes } from 'react-router-dom';
@@ -13,22 +13,47 @@ function App() {
   const [searchTerm, setSearchTerm] = useState('');
   const [show, setShow] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [movies, setMovies] = useState(Movies);
+  const [movies, setMovies] = useState([]); 
   const [showfilterform, setShowFilterForm] = useState(false);
-  const [originalMovies] = useState(Movies);
+  const [originalMovies, setOriginalMovies] = useState([]); 
   
   const [theme, setTheme] = useState('dark');
 
   const toggleTheme = () => {
     setTheme((curr) => (curr === 'light' ? 'dark' : 'light'));
   };
+
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+  useEffect(() => {
+    const fetchMovies = async () => {
+      const query = searchTerm !== "" ? searchTerm : "robot";
+      
+      try {
+        const res = await axios.get(`https://www.omdbapi.com/?s=${query}&apikey=5cbde899`);
+        if (res.data.Search) {
+          const FormattedMovies = res.data.Search.map((movie) => ({
+            id: movie.imdbID,
+            title: movie.Title,
+            description: "Description non disponible en mode recherche",
+            posterUrl: movie.Poster !== "N/A" ? movie.Poster : "https://via.placeholder.com/200x300?text=No+Image",
+            rating: "N/A", 
+            trailerLink: `https://www.youtube.com/embed/${movie.imdbID}`
+          }));
+          
+          setMovies(FormattedMovies);
+          setOriginalMovies(FormattedMovies);
+        } else {
+          setMovies([]);
+        }
+      } catch (error) {
+        console.error("Erreur lors du chargement des films :", error);
+      }
+    };
 
-  const searchResults = movies.filter(movie => 
-    movie.title.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+    fetchMovies();
+  }, [searchTerm]);
 
   return (
     <Routes>
@@ -38,7 +63,7 @@ function App() {
             searchTerm={searchTerm} 
             setSearchTerm={setSearchTerm}
             setShow={setShow}
-            searchResults={searchResults}
+            searchResults={movies}
             setShowAddForm={setShowAddForm}
             setShowFilterForm={setShowFilterForm}
             theme={theme}             
@@ -59,15 +84,17 @@ function App() {
           {showAddForm && <AddMovie movies={movies} setMovies={setMovies} setShowAddForm={setShowAddForm} />}
           
           {showfilterform && <Filter onApply={(min, max) => {
-            setMovies(originalMovies.filter(m => m.rating >= min && m.rating <= max));
+            setMovies(originalMovies.filter(m => {
+              if (m.rating === "N/A") return true; 
+              return m.rating >= min && m.rating <= max;
+            }));
           }} setShowFilterForm={setShowFilterForm} />}
-          
-          <MovieList show={show} searchResults={searchResults} movies={movies} />
+          <MovieList show={true} searchResults={movies} movies={movies} />
         </div>
       } />
       <Route path="/movies/:title" element={<MovieDetail movies={movies} />} />
     </Routes>
-  )
+  );
 }
 
 export default App;
